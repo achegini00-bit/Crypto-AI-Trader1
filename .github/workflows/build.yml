@@ -1,5 +1,4 @@
 
-
 name: Crypto AI Trader APK
 
 on:
@@ -36,9 +35,10 @@ jobs:
         working-directory: project/CryptoAITraderAndroid
         shell: bash
         run: |
+          set -o pipefail
           sed -i 's/^android.api *=.*/android.api = 35/' buildozer.spec
-sed -i 's/^android.minapi *=.*/android.minapi = 24/' buildozer.spec
-source "$GITHUB_WORKSPACE/.venv/bin/activate"
+          sed -i 's/^android.minapi *=.*/android.minapi = 24/' buildozer.spec
+          source "$GITHUB_WORKSPACE/.venv/bin/activate"
           buildozer -v android debug 2>&1 | tee build.log
 
       - name: Upload build log
@@ -55,4 +55,3 @@ source "$GITHUB_WORKSPACE/.venv/bin/activate"
         with:
           name: Crypto-AI-Trader-APK
           path: project/CryptoAITraderAndroid/bin/*.apk
-          
