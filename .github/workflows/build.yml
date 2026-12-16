@@ -1,9 +1,12 @@
 
-name: Build Android APK
+
+name: Crypto AI Trader APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
 
 jobs:
   build:
@@ -13,20 +16,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-venv git zip unzip openjdk-17-jdk build-essential autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+
       - name: Unzip project
         run: |
           unzip -o Crypto_AI_Trader_Android_Source.zip -d project
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            python3-pip python3-venv git zip unzip \
-            openjdk-17-jdk \
-            build-essential autoconf automake libtool \
-            pkg-config zlib1g-dev libncurses5-dev \
-            libncursesw5-dev libtinfo5 cmake \
-            libffi-dev libssl-dev
 
       - name: Install Buildozer
         run: |
@@ -35,15 +32,26 @@ jobs:
           pip install --upgrade pip setuptools wheel
           pip install Cython==0.29.36 buildozer==1.5.0
 
-      - name: Build APK
+      - name: Build APK with detailed log
         working-directory: project/CryptoAITraderAndroid
+        shell: bash
         run: |
           sed -i 's/^android.api *=.*/android.api = 35/' buildozer.spec
           source "$GITHUB_WORKSPACE/.venv/bin/activate"
-          buildozer android debug
+          buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: project/CryptoAITraderAndroid/build.log
+          if-no-files-found: ignore
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Crypto-AI-Trader-APK
           path: project/CryptoAITraderAndroid/bin/*.apk
+          
