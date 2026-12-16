@@ -1,57 +1,38 @@
-
-name: Crypto AI Trader APK
+name: Build Crypto AI Trader V8 APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip python3-venv git zip unzip openjdk-17-jdk build-essential autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
-
-      - name: Unzip project
-        run: |
-          unzip -o Crypto_AI_Trader_Android_Source.zip -d project
+          sudo apt-get install -y \ git zip unzip openjdk-17-jdk \ python3-pip python3-venv \ build-essential autoconf libtool pkg-config \ zlib1g-dev libncurses5-dev libncursesw5-dev \ libtinfo6 cmake libffi-dev libssl-dev \ automake autopoint gettext - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Install Buildozer
         run: |
-          python3 -m venv .venv
-          . .venv/bin/activate
-          pip install --upgrade pip setuptools wheel
-          pip install Cython==0.29.36 buildozer==1.5.0
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "cython<3" buildozer
 
-      - name: Build APK with detailed log
-        working-directory: project/CryptoAITraderAndroid
-        shell: bash
+      - name: Build APK
         run: |
-          set -o pipefail
-          sed -i 's/^android.api *=.*/android.api = 35/' buildozer.spec
-          sed -i 's/^android.minapi *=.*/android.minapi = 24/' buildozer.spec
-          source "$GITHUB_WORKSPACE/.venv/bin/activate"
-          buildozer -v android debug 2>&1 | tee build.log
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: project/CryptoAITraderAndroid/build.log
-          if-no-files-found: ignore
+          buildozer -v android debug
 
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Crypto-AI-Trader-APK
-          path: project/CryptoAITraderAndroid/bin/*.apk
+          name: Crypto-AI-Trader-V8-APK
+          path: bin/*.apk if-no-files-found: error
