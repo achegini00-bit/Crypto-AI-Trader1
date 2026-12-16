@@ -37,7 +37,8 @@ jobs:
         shell: bash
         run: |
           sed -i 's/^android.api *=.*/android.api = 35/' buildozer.spec
-          source "$GITHUB_WORKSPACE/.venv/bin/activate"
+sed -i 's/^android.minapi *=.*/android.minapi = 24/' buildozer.spec
+source "$GITHUB_WORKSPACE/.venv/bin/activate"
           buildozer -v android debug 2>&1 | tee build.log
 
       - name: Upload build log
