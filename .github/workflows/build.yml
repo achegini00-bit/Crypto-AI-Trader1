@@ -1,12 +1,11 @@
 
-name: Build Crypto AI Trader V8 APK
+name: Crypto AI Trader APK
 
 on:
   workflow_dispatch:
   push:
-    paths:
-      - '*.zip'
-      - '.github/workflows/build.yml'
+    branches:
+      - main
 
 jobs:
   build:
@@ -19,28 +18,14 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            git zip unzip \
-            openjdk-17-jdk \
-            python3-pip python3-venv \
-            build-essential \
-            autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev \
-            libffi-dev libssl-dev \
-            cmake ccache
+          sudo apt-get install -y git zip unzip openjdk-17-jdk
 
-       - name: Find and extract V8 project
-        run: |
-          mkdir -p extracted
-          unzip -o *.zip -d extracted
-          SPEC=$(find extracted -name buildozer.spec -type f | head -n 1)
-          if [ -z "$SPEC" ]; then
-            echo "buildozer.spec not found"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$SPEC")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          echo "Project found: $PROJECT_DIR"
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -51,16 +36,57 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "cython==0.29.36" buildozer
 
+      - name: Find and extract V8 project
+        run: |
+          mkdir -p extracted
+          ZIP_FILE=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP project not found"
+            exit 1
+          fi
+
+          echo "ZIP found: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d extracted
+
+          SPEC=$(find extracted -type f -name buildozer.spec | head -n 1)
+
+          if [ -z "$SPEC" ]; then
+            echo "buildozer.spec not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SPEC")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project found: $PROJECT_DIR"
+
+      - name: Fix Android build tools version
+        run: |
+          cd "$PROJECT_DIR"
+
+          if grep -q '^android.build_tools_version' buildozer.spec; then
+            sed -i 's/^android.build_tools_version.*/android.build_tools_version = 35.0.0/' buildozer.spec
+          else
+            echo 'android.build_tools_version = 35.0.0' >> buildozer.spec
+          fi
+
+          echo "Build tools version fixed"
+
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          find "$PROJECT_DIR" -type f -name 'buildozer.spec' -exec sed -i 's/38\.0\.0rc2/35.0.0/g' {} +
           buildozer android debug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Prepare APK
         if: success()
+        run: |
+          mkdir -p output
+          find "$PROJECT_DIR/bin" -type f -name '*.apk' -exec cp {} output/ \;
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: Crypto-AI-Trader-V8-APK
-          path: extracted/**/bin/*.apk
+          path: output/*.apk
           if-no-files-found: error
