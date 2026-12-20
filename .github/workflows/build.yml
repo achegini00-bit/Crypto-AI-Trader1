@@ -60,6 +60,7 @@ jobs:
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
+          sed -i 's/38\.0\.0rc2/35.0.0/g' buildozer.spec
           buildozer android debug
 
       - name: Upload APK
