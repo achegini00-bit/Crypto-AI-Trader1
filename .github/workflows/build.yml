@@ -29,16 +29,11 @@ jobs:
             libffi-dev libssl-dev \
             cmake ccache
 
-      - name: Find and extract V8 project
+       - name: Find and extract V8 project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -iname '*V8*Full*Project*.zip' | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "V8 ZIP file not found"
-            exit 1
-          fi
-          mkdir extracted
-          unzip -o "$ZIP_FILE" -d extracted
-          SPEC=$(find extracted -name buildozer.spec | head -n 1)
+          mkdir -p extracted
+          unzip -o *.zip -d extracted
+          SPEC=$(find extracted -name buildozer.spec -type f | head -n 1)
           if [ -z "$SPEC" ]; then
             echo "buildozer.spec not found"
             exit 1
