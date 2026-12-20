@@ -41,7 +41,6 @@ jobs:
           PROJECT_DIR=$(dirname "$SPEC")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           echo "Project found: $PROJECT_DIR"
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
