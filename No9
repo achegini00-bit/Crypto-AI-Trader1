@@ -1,0 +1,88 @@
+name: Build Crypto AI Trader V9 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Crypto_AI_Trader_V9_Full_Project.zip'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip build-essential autoconf automake libtool \
+            pkg-config zlib1g-dev libffi-dev libssl-dev \
+            libsqlite3-dev libltdl-dev
+
+      - name: Find and extract V9 project
+        shell: bash
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname 'Crypto_AI_Trader_V9_Full_Project.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "V9 project ZIP not found in repository root"
+            exit 1
+          fi
+          mkdir -p extracted
+          unzip -oq "$ZIP_FILE" -d extracted
+          SPEC=$(find extracted -type f -name buildozer.spec | head -n 1)
+          if [ -z "$SPEC" ]; then
+            echo "buildozer.spec not found in V9 ZIP"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SPEC")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project found: $PROJECT_DIR"
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "cython==0.29.36" "buildozer==1.5.0"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          buildozer android debug
+
+      - name: Collect APK
+        if: success()
+        run: |
+          mkdir -p output
+          find "$PROJECT_DIR/bin" -type f -name '*.apk' -exec cp {} output/ \;
+          test -n "$(find output -type f -name '*.apk' -print -quit)"
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crypto-AI-Trader-V9-APK
+          path: output/*.apk
+          if-no-files-found: error
